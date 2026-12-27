@@ -15,7 +15,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Extract mod metadata
         id: extract
@@ -43,47 +45,23 @@ jobs:
           echo "AUTHOR=$AUTHOR" >> $GITHUB_ENV
           echo "VERSION=$VERSION" >> $GITHUB_ENV
 
-      - name: Restore Dependencies
-        run: dotnet restore
+      - name: Checkout WTT CommonLib for SPT 5.0
+        uses: actions/checkout@v7
+        with:
+          repository: WelcomeToThursday/WTT-CommonLib
+          ref: 6ca265b36ebde81273f36c7c72e766d13d50e895
+          path: EpicsAIO/bin/wtt
 
-      - name: Build Project
-        run: dotnet build -c Release
+      - name: Build local WTT package
+        run: dotnet pack EpicsAIO/bin/wtt/WTT-ServerCommonLib -c Release -o EpicsAIO/bin/packages
 
-      - name: Package mod folder
+      - name: Build and stage EPIC AIO
         run: |
-          # Find Release output directory
-          OUTDIR=$(find . -type d -path "*/bin/Release*" | head -n 1)
-          if [ -z "$OUTDIR" ]; then
-            echo "No Release output folder found" && exit 1
-          fi
-
-          # Find inner build output folder (contains DLL)
-          INNER=$(find "$OUTDIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          if [ -z "$INNER" ]; then
-            echo "No inner build output folder found" && exit 1
-          fi
-
+          dotnet build EpicsAIO/EpicsAIO.csproj -c Release
           TARGET="package/SPT_Runtime/user/mods/$AUTHOR-$MOD_NAME"
-          echo "Packaging mod into $TARGET"
           mkdir -p "$TARGET"
-
-          # Copy DLL(s)
-          DLLS=$(find "$INNER" -maxdepth 1 -type f -name "*.dll")
-          if [ -z "$DLLS" ]; then
-            echo "No DLLs found in build output" && exit 1
-          fi
-          rsync -av $DLLS "$TARGET/"
-
-          # Copy ALL contents of Resources/ except cab_manifest.json
-          RESOURCES_DIR=$(find . -maxdepth 2 -type d -name "Resources" | head -n 1)
-          if [ -n "$RESOURCES_DIR" ]; then
-            echo "Resources folder found — copying all contents except cab_manifest.json"
-            rsync -av \
-              --exclude="cab_manifest.json" \
-              "$RESOURCES_DIR/" "$TARGET/"
-          else
-            echo "No Resources folder found — skipping Resources packaging"
-          fi
+          cp "EpicsAIO/bin/Release/EpicsAIO-$VERSION/EpicsAIO.dll" "$TARGET/"
+          rsync -a --exclude="cab_manifest.json" --exclude="*.tmp" --exclude="*.tmp.packed" EpicsAIO/Resources/ "$TARGET/"
 
       - name: Zip mod folder
         run: |

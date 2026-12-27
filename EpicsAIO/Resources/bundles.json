@@ -412,9 +412,9 @@
     {
       "key": "mods/ak/Pic_Adapter_for_AK.bundle",
       "dependencyKeys": [
-        "cab-1dc8d26be8722a766953ce9d8a444e8c",
-        "cab-bbf13a8cb4c78fcb606eec94701adda6",
-        "cab-92f737866f97db787c6e7d22c895a41e"
+        "assets/commonassets/physics/physicsmaterials.bundle",
+        "shaders",
+        "cubemaps"
       ]
     },
     {
